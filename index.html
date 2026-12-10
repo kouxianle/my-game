@@ -496,6 +496,54 @@
     to { opacity: 0; }
   }
 
+  #renderRecovery {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 90;
+    width: min(360px, 88vw);
+    padding: 18px 20px;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    background: rgba(12, 6, 8, 0.96);
+    border: 1px solid #7c2633;
+    box-shadow: 0 0 30px rgba(255, 45, 61, 0.22);
+    color: #ffe4e6;
+  }
+
+  #renderRecovery.show {
+    display: block;
+  }
+
+  #renderRecovery b {
+    display: block;
+    margin-bottom: 8px;
+    color: #ff707b;
+    font-size: 14px;
+    letter-spacing: 2px;
+  }
+
+  #renderRecovery span {
+    display: block;
+    margin-bottom: 12px;
+    color: #b98d93;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  #renderRecovery button {
+    padding: 9px 14px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #ffe8ea;
+    background: #3a1118;
+    border: 1px solid #8a3c48;
+    cursor: pointer;
+  }
+
   /* ---------------- Danger level toast ---------------- */
   #dangerToast {
     position: fixed;
@@ -1886,7 +1934,8 @@
     background: #1c0d11;
   }
 
-  body.is-mobile #coopLoadout {
+  body.is-mobile #coopLoadout,
+  body.is-mobile #btnCoop {
     display: none;
   }
 
@@ -3310,6 +3359,22 @@
 </style>
 </head>
 <body>
+<script>
+  (function applyEarlyMobileClass() {
+    try {
+      var mobile =
+        /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(
+          navigator.userAgent
+        ) ||
+        (navigator.maxTouchPoints > 0 &&
+          window.matchMedia("(pointer: coarse)").matches);
+      window.__IS_MOBILE__ = mobile;
+      document.body.classList.toggle("is-mobile", mobile);
+    } catch (err) {
+      window.__IS_MOBILE__ = false;
+    }
+  })();
+</script>
 
 <!-- PixiJS 渲染视图由脚本初始化后插入，仍使用 #game 作为画布 id -->
 
@@ -3371,6 +3436,12 @@
   <div class="p2-weapons" id="p2WeaponList"></div>
   <div class="hud-synergy" id="p2Synergy"></div>
   <div class="p2-down" id="p2DownText" style="display:none">倒下 · 击杀精英后复活</div>
+</div>
+
+<div id="renderRecovery" aria-live="assertive">
+  <b>画面渲染中断</b>
+  <span>正在尝试恢复 WebGL 画面…</span>
+  <button id="renderRecoveryReload" type="button">重新载入页面</button>
 </div>
 
 <div id="dangerToast" aria-live="polite">
@@ -4242,6 +4313,10 @@
   const hudSynergy = document.getElementById("hudSynergy");
   const dangerText = document.getElementById("dangerText");
   const dangerFill = document.getElementById("dangerFill");
+  const renderRecovery = document.getElementById("renderRecovery");
+  const renderRecoveryReload = document.getElementById(
+    "renderRecoveryReload"
+  );
   const dangerToast = document.getElementById("dangerToast");
   const dangerToastLevel = document.getElementById("dangerToastLevel");
   const eliteWarning = document.getElementById("eliteWarning");
@@ -4313,11 +4388,13 @@
   let mobileStatsEnabled = false;
 
   const IS_MOBILE =
-    /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(
-      navigator.userAgent
-    ) ||
-    (navigator.maxTouchPoints > 0 &&
-      window.matchMedia("(pointer: coarse)").matches);
+    typeof window.__IS_MOBILE__ === "boolean"
+      ? window.__IS_MOBILE__
+      : /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(
+          navigator.userAgent
+        ) ||
+        (navigator.maxTouchPoints > 0 &&
+          window.matchMedia("(pointer: coarse)").matches);
 
   document.body.classList.toggle("is-mobile", IS_MOBILE);
 
@@ -8460,6 +8537,7 @@
      ========================================================= */
   let loopStarted = false;
   let lastRenderAt = 0;
+  let renderFailureCount = 0;
 
   function startGameLoop() {
     if (loopStarted) return;
@@ -8508,7 +8586,17 @@
     // 主菜单/退出界面暂停游戏渲染与逻辑
     if (state === "menu" || state === "exit") return;
 
-    render();
+    try {
+      render();
+      renderFailureCount = 0;
+    } catch (err) {
+      renderFailureCount += 1;
+      console.error("[render] 渲染异常：", err);
+      if (renderFailureCount >= 3 && !pixiRecovering) {
+        renderFailureCount = 0;
+        recoverPixiRenderer();
+      }
+    }
   }
 
   function scaleExistingEnemies(levelsGained) {
@@ -14149,6 +14237,9 @@
   let pixiReticle = null;
   let pixiForceField = null;
   let pixiScreen = null;
+  let pixiRecovering = false;
+  let pixiRecoveryFailures = 0;
+  let pixiContextWatchdog = 0;
   const PIXI_SPRITE_BUDGET = 1500;
   const pixiColorCache = new Map();
 
@@ -16295,7 +16386,9 @@
       autoDensity: false,
       resolution: rendererResolution,
       preference: "webgl",
-      powerPreference: "high-performance"
+      preferWebGLVersion: IS_MOBILE ? 1 : 2,
+      preserveDrawingBuffer: IS_MOBILE,
+      powerPreference: IS_MOBILE ? "default" : "high-performance"
     });
     renderApp.ticker.stop();
 
@@ -16309,6 +16402,25 @@
     renderApp.canvas.addEventListener("contextmenu", (event) => {
       event.preventDefault();
     });
+    renderApp.canvas.addEventListener(
+      "webglcontextlost",
+      (event) => {
+        event.preventDefault();
+        if (!pixiRecovering) {
+          recoverPixiRenderer();
+        }
+      },
+      false
+    );
+    renderApp.canvas.addEventListener(
+      "webglcontextrestored",
+      () => {
+        if (!pixiRecovering) {
+          recoverPixiRenderer();
+        }
+      },
+      false
+    );
     document.body.insertBefore(
       renderApp.canvas,
       document.body.firstChild
@@ -16324,8 +16436,120 @@
       `[render] PIXI ${PIXI.VERSION} / ${renderApp.renderer.name} / ` +
         `${W}x${H} @ ${rendererResolution.toFixed(3)}`
     );
+    startPixiWatchdog();
   }
 
+  function showRenderRecovery(message) {
+    if (!renderRecovery) return;
+    renderRecovery.classList.add("show");
+    const label = renderRecovery.querySelector("span");
+    if (label && message) label.textContent = message;
+  }
+
+  function hideRenderRecovery() {
+    if (!renderRecovery) return;
+    renderRecovery.classList.remove("show");
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !pixiReady || pixiRecovering) return;
+    window.setTimeout(() => {
+      try {
+        const gl = renderApp?.renderer?.gl;
+        if (gl && gl.isContextLost && gl.isContextLost()) {
+          recoverPixiRenderer();
+        }
+      } catch (err) {
+        // ignore
+      }
+    }, 350);
+  });
+
+  function startPixiWatchdog() {
+    if (pixiContextWatchdog) return;
+    pixiContextWatchdog = window.setInterval(() => {
+      if (!pixiReady || !renderApp || pixiRecovering) return;
+      try {
+        const gl = renderApp.renderer?.gl;
+        if (gl && gl.isContextLost && gl.isContextLost()) {
+          recoverPixiRenderer();
+        }
+      } catch (err) {
+        // 忽略检测异常，避免看门狗自身中断
+      }
+    }, 1500);
+  }
+
+  async function recoverPixiRenderer() {
+    if (pixiRecovering) return;
+    pixiRecovering = true;
+    pixiReady = false;
+    showRenderRecovery("正在尝试恢复 WebGL 画面…");
+
+    try {
+      const oldApp = renderApp;
+      renderApp = null;
+      pixiTextures = null;
+      pixiLayers = null;
+      pixiMaps = null;
+      pixiPlayerView = null;
+      pixiPlayer2View = null;
+      pixiParticleContainer = null;
+      pixiStompRing = null;
+      pixiReticle = null;
+      pixiForceField = null;
+      pixiScreen = null;
+      groundDecals = [];
+      groundDecalViews = [];
+      obstacleViews = [];
+      rollAfterimages = [];
+      ambientParticles = [];
+      ambientSpawnTimer = 0;
+
+      if (oldApp) {
+        try {
+          oldApp.destroy(true, {
+            children: true,
+            texture: true,
+            textureSource: true
+          });
+        } catch (err) {
+          const oldCanvas = document.getElementById("game");
+          if (oldCanvas && oldCanvas.parentNode) {
+            oldCanvas.parentNode.removeChild(oldCanvas);
+          }
+        }
+      }
+
+      await initPixi();
+      buildObstacleViews();
+      pixiRecoveryFailures = 0;
+      hideRenderRecovery();
+      showCenterToast("画面渲染已恢复");
+      render();
+    } catch (err) {
+      pixiRecoveryFailures += 1;
+      console.error("[render] 画面恢复失败：", err);
+      showRenderRecovery(
+        pixiRecoveryFailures >= 2
+          ? "恢复失败，请点击下方按钮重新载入页面。"
+          : "画面恢复失败，正在等待再次尝试…"
+      );
+      if (pixiRecoveryFailures < 2) {
+        window.setTimeout(() => {
+          if (!pixiReady && !pixiRecovering) recoverPixiRenderer();
+        }, 800);
+      }
+    } finally {
+      pixiRecovering = false;
+    }
+  }
+
+  if (renderRecoveryReload) {
+    renderRecoveryReload.addEventListener("click", () => {
+      window.location.reload();
+    });
+  }
 
   /* =========================================================
      输入绑定（射击全自动，鼠标只负责点击 UI）
@@ -18280,6 +18504,30 @@
         fusions: build.ownedFusions.slice(),
         attributes: Array.from(build.obtainedAttributes || []),
         synergyCounts: { ...(player2.synergyCounts || {}) }
+      };
+    },
+    getRenderInfo() {
+      const canvas = document.getElementById("game");
+      let contextLost = null;
+      try {
+        const gl = renderApp?.renderer?.gl;
+        if (gl && gl.isContextLost) contextLost = gl.isContextLost();
+      } catch (err) {
+        contextLost = null;
+      }
+      return {
+        pixiReady,
+        recovering: pixiRecovering,
+        recoveryFailures: pixiRecoveryFailures,
+        contextLost,
+        canvas: canvas
+          ? {
+              width: canvas.width,
+              height: canvas.height,
+              clientWidth: canvas.clientWidth,
+              clientHeight: canvas.clientHeight
+            }
+          : null
       };
     },
     getCoopInfo() {
