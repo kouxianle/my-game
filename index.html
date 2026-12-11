@@ -3393,6 +3393,8 @@
     display: flex;
   }
 
+
+
   #mobilePauseBtn:active,
   #mobileStatsBtn:active {
     transform: scale(0.94);
@@ -3505,13 +3507,20 @@
     box-shadow: none;
   }
 
+  /* Boss 血条出现后，角色/暂停移到血条下方右侧 */
   body.boss-active #mobilePauseBtn,
   body.boss-active #mobileStatsBtn {
-    top: calc(74px + env(safe-area-inset-top, 0px));
+    top: calc(64px + env(safe-area-inset-top, 0px));
   }
 
   body.boss-active #mobileStatsBtn {
-    right: calc(74px + env(safe-area-inset-right, 0px));
+    right: calc(64px + env(safe-area-inset-right, 0px));
+    left: auto;
+  }
+
+  body.boss-active #mobilePauseBtn {
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    left: auto;
   }
 
   /* ---------------- Mobile / virtual joystick ---------------- */
@@ -3655,10 +3664,19 @@
   }
 
   body.is-mobile #hud {
+    --hud-scale: 0.72;
     top: calc(30px + env(safe-area-inset-top, 0px));
     left: calc(10px + env(safe-area-inset-left, 0px));
-    transform: scale(0.72);
+    transform: scale(var(--hud-scale, 0.72));
     transform-origin: top left;
+  }
+
+  body.is-mobile #hudSynergy,
+  body.is-mobile #skillSlotLine,
+  body.is-mobile #metaText,
+  body.is-mobile #talentHud,
+  body.is-mobile .scrap-line {
+    display: none;
   }
 
   body.is-mobile #eliteWarning {
@@ -3671,11 +3689,54 @@
   }
 
   body.is-mobile #bossHud {
-    top: calc(132px + env(safe-area-inset-top, 0px));
+    top: calc(10px + env(safe-area-inset-top, 0px));
     right: calc(8px + env(safe-area-inset-right, 0px));
     left: auto;
-    width: min(560px, 55vw);
+    width: min(420px, 42vw);
+    padding: 4px 7px 3px;
     transform: none;
+  }
+
+  body.is-mobile .boss-name {
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+
+  body.is-mobile .boss-phase {
+    font-size: 8px;
+  }
+
+  body.is-mobile .boss-bar {
+    height: 9px;
+    margin: 3px 0 2px;
+    padding: 1px;
+  }
+
+  body.is-mobile .boss-foot {
+    gap: 6px;
+    font-size: 7px;
+  }
+
+  body.is-mobile .boss-foot span:last-child {
+    display: none;
+  }
+
+  body.is-mobile .boss-affix {
+    font-size: 7px;
+  }
+
+  @media (orientation: portrait) {
+    body.is-mobile #bossHud {
+      top: calc(250px + env(safe-area-inset-top, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      width: auto;
+    }
+
+    body.is-mobile.boss-active #mobilePauseBtn,
+    body.is-mobile.boss-active #mobileStatsBtn {
+      top: calc(302px + env(safe-area-inset-top, 0px));
+    }
   }
 
   body.is-mobile .panel {
@@ -3831,7 +3892,8 @@
 
     body.is-mobile #hud {
       top: calc(22px + env(safe-area-inset-top, 0px));
-      transform: scale(0.62);
+      --hud-scale: 0.62;
+      transform: scale(var(--hud-scale, 0.62));
     }
 
     body.is-mobile #mobilePauseBtn,
@@ -3843,6 +3905,12 @@
 
     body.is-mobile #mobileStatsBtn {
       right: calc(64px + env(safe-area-inset-right, 0px));
+      left: auto;
+    }
+
+    body.is-mobile #mobilePauseBtn {
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      left: auto;
     }
 
     body.is-mobile #joystick {
@@ -4181,7 +4249,7 @@
   <div class="meter danger"><i id="dangerFill" style="width:0%"></i></div>
   <div class="stat-line"><span>武器槽</span><span id="weaponCountText">1 / 3</span></div>
   <div id="weaponList"></div>
-  <div class="stat-line"><span>技能槽</span><span id="skillCountText">0 / 4</span></div>
+  <div class="stat-line" id="skillSlotLine"><span>技能槽</span><span id="skillCountText">0 / 4</span></div>
   <div id="metaText">击杀 0 · 存活 0s · 尸体 0</div>
   <div class="stat-line scrap-line"><span>废料 / SCRAP</span><span id="scrapText">0</span></div>
   <div id="talentHud"></div>
@@ -7047,6 +7115,7 @@
   let obtainedAttributes = new Set();
 
   const hudCache = { key: "" };
+  let lastMobileHudScaleAt = 0;
 
   /* =========================================================
      工具函数
@@ -7755,6 +7824,7 @@
     updateCamera();
     updateJoystickMetrics();
     updateOrientationTip();
+    updateMobileHudScale(true);
 
     resetJoystick();
   }
@@ -11414,6 +11484,37 @@
     shake = Math.max(shake, 10);
   }
 
+  function addPoisonZone(x, y, radius, life) {
+    const limit = IS_MOBILE ? 6 : 10;
+    for (const zone of poisonZones) {
+      const mergeRadius =
+        Math.max(radius, zone.radius || 0) * 0.55;
+      const dx = x - zone.x;
+      const dy = y - zone.y;
+      if (dx * dx + dy * dy <= mergeRadius * mergeRadius) {
+        zone.x = (zone.x + x) / 2;
+        zone.y = (zone.y + y) / 2;
+        zone.radius = Math.max(zone.radius || 0, radius);
+        zone.life = Math.max(zone.life || 0, life);
+        zone.maxLife = Math.max(zone.maxLife || 0, life);
+        return zone;
+      }
+    }
+    if (poisonZones.length >= limit) {
+      poisonZones.shift();
+    }
+    const zone = {
+      x,
+      y,
+      radius,
+      life,
+      maxLife: life,
+      tick: 0
+    };
+    poisonZones.push(zone);
+    return zone;
+  }
+
   function spawnBossMeteor(boss) {
     playBossMeteorCastSound();
     const px = player.x + player.w / 2;
@@ -11608,14 +11709,7 @@
       if (meteor.timer > 0) continue;
 
       addGroundDecal(meteor.x, meteor.y, "scorch");
-      poisonZones.push({
-        x: meteor.x,
-        y: meteor.y,
-        radius: 78,
-        life: meteor.poisonLife,
-        maxLife: meteor.poisonLife,
-        tick: 0
-      });
+      addPoisonZone(meteor.x, meteor.y, 78, meteor.poisonLife);
 
       playBossMeteorImpactSound();
       emitBurst(meteor.x, meteor.y, "#ff2d3d", 46, 320, 5, 0.85);
@@ -14257,6 +14351,9 @@
     const cx = e.x + e.w / 2;
     const cy = e.y + e.h / 2;
 
+    if (eliteDeathBlasts.length >= 4) {
+      eliteDeathBlasts.shift();
+    }
     eliteDeathBlasts.push({
       x: cx,
       y: cy,
@@ -14279,14 +14376,7 @@
       if (blast.timer > 0) continue;
 
       addGroundDecal(blast.x, blast.y, "scorch");
-      poisonZones.push({
-        x: blast.x,
-        y: blast.y,
-        radius: blast.poisonRadius,
-        life: 10,
-        maxLife: 10,
-        tick: 0
-      });
+      addPoisonZone(blast.x, blast.y, blast.poisonRadius, 10);
 
       emitBurst(blast.x, blast.y, "#ff2d3d", 46, 330, 5, 0.85);
       emitBurst(blast.x, blast.y, "#ffd84d", 18, 200, 3, 0.6);
@@ -15031,14 +15121,7 @@
       shake = Math.max(shake, 7);
     } else if (effect === "corrosive") {
       addGroundDecal(cx, cy, "scorch");
-      poisonZones.push({
-        x: cx,
-        y: cy,
-        radius: 92,
-        life: 7,
-        maxLife: 7,
-        tick: 0
-      });
+      addPoisonZone(cx, cy, 92, 7);
       emitBurst(cx, cy, "#4ade80", 20, 150, 3, 0.55);
     } else if (effect === "resource") {
       dropOrbNear(cx, cy, "green");
@@ -15089,6 +15172,9 @@
   }
 
   function spawnCorpseBurst(x, y, radius, color) {
+    if (corpseBursts.length >= 24) {
+      corpseBursts.shift();
+    }
     corpseBursts.push({
       x,
       y,
@@ -17314,6 +17400,29 @@
     }
   }
 
+  function updateMobileHudScale(force = false) {
+    if (!IS_MOBILE) return;
+    const hud = document.getElementById("hud");
+    if (!hud) return;
+    const now = performance.now();
+    if (!force && now - lastMobileHudScaleAt < 400) return;
+    lastMobileHudScaleAt = now;
+
+    const compact = window.innerHeight < 500 && window.innerWidth > window.innerHeight;
+    const base = compact ? 0.62 : 0.72;
+    const hudTop = hud.getBoundingClientRect().top;
+    const joyRect = joystickEl ? joystickEl.getBoundingClientRect() : null;
+    const bottomLimit =
+      joyRect && joyRect.height > 0
+        ? joyRect.top
+        : window.innerHeight - 18;
+    const available = Math.max(92, bottomLimit - hudTop - 8);
+    const contentHeight = Math.max(1, hud.scrollHeight);
+    const needed = available / contentHeight;
+    const scale = Math.max(0.48, Math.min(base, needed));
+    hud.style.setProperty("--hud-scale", scale.toFixed(3));
+  }
+
   function updateHUD(force) {
     if (!player) return;
     updateManualFireButton();
@@ -17362,6 +17471,7 @@
         gameMode === "dungeon" || runScrap > 0 ? "flex" : "none";
     }
     if (scrapText) scrapText.textContent = String(runScrap);
+    updateMobileHudScale(!!force);
   }
 
   /* =========================================================
