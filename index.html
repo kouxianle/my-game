@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-orientation" content="landscape">
+<meta name="full-screen" content="yes">
+<meta name="x5-fullscreen" content="true">
+<meta name="browsermode" content="application">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>尸潮幸存者 · Corpse Survivor</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1800,6 +1808,28 @@
     font-variant-numeric: tabular-nums;
   }
 
+  #dungeonNextBtn {
+    display: none;
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    z-index: 9;
+    padding: 9px 15px;
+    transform: translateX(-50%);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #071016;
+    background: #ffd84d;
+    border: 1px solid #ffeaa0;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+
+  #dungeonNextBtn.show {
+    display: block;
+  }
+
   #merchantPrompt {
     display: none;
     position: fixed;
@@ -1879,6 +1909,56 @@
 
   .scrap-line span:last-child {
     color: #ffd84d;
+  }
+
+  #mobileMerchantBtn {
+    display: none;
+    position: fixed;
+    right: calc(148px + env(safe-area-inset-right, 0px));
+    bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    width: 62px;
+    height: 62px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 0;
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #1b1303;
+    background: rgba(255, 216, 77, 0.92);
+    border: 1px solid #ffeaa0;
+    border-radius: 50%;
+    box-shadow: 0 0 18px rgba(255, 216, 77, 0.28);
+    touch-action: manipulation;
+  }
+
+  body.is-mobile #mobileMerchantBtn.show {
+    display: flex;
+  }
+
+  body.is-mobile #dungeonHud {
+    top: calc(76px + env(safe-area-inset-top, 0px));
+    width: min(280px, 72vw);
+  }
+
+  body.is-mobile #dungeonNextBtn {
+    bottom: calc(178px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 28px);
+    font-size: 10px;
+  }
+
+  body.is-mobile .dungeon-room-choices {
+    grid-template-columns: 1fr;
+    max-height: 52vh;
+    overflow-y: auto;
+  }
+
+  body.is-mobile .dungeon-room-choice {
+    min-height: 48px;
   }
 
   #dungeonHud {
@@ -2296,8 +2376,7 @@
   }
 
   body.is-mobile #coopLoadout,
-  body.is-mobile #btnCoop,
-  body.is-mobile #btnDungeon {
+  body.is-mobile #btnCoop {
     display: none;
   }
 
@@ -3330,7 +3409,8 @@
   #mobileRollBtn {
     display: none;
     position: fixed;
-    left: calc(150px + env(safe-area-inset-left, 0px));
+    left: auto;
+    right: calc(20px + env(safe-area-inset-right, 0px));
     bottom: calc(38px + env(safe-area-inset-bottom, 0px));
     z-index: 19;
     width: 58px;
@@ -3440,25 +3520,53 @@
     position: fixed;
     top: calc(6px + env(safe-area-inset-top, 0px));
     left: 50%;
-    transform: translateX(-50%);
-    z-index: 6;
+    z-index: 26;
     max-width: calc(100vw - 20px);
-    padding: 3px 8px;
-    overflow: hidden;
+    padding: 4px 6px 4px 9px;
+    transform: translateX(-50%);
+    align-items: center;
+    gap: 8px;
     color: #8ca7b8;
-    background: rgba(5, 10, 14, 0.52);
+    background: rgba(5, 10, 14, 0.72);
     border: 1px solid rgba(99, 210, 255, 0.16);
     font-size: 9px;
     line-height: 1.35;
     letter-spacing: 0.4px;
     text-align: center;
     white-space: nowrap;
+    pointer-events: auto;
+  }
+
+  #orientationTipText {
+    max-width: calc(100vw - 130px);
+    overflow: hidden;
     text-overflow: ellipsis;
-    pointer-events: none;
+  }
+
+  #btnMobileLandscape {
+    flex: 0 0 auto;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    color: #071016;
+    background: #63d2ff;
+    border: 1px solid #a8e9ff;
+    border-radius: 2px;
+    touch-action: manipulation;
   }
 
   body.is-mobile #orientationTip.show {
-    display: block;
+    display: flex;
+  }
+
+  @media (orientation: portrait) {
+    body.is-mobile #orientationTip {
+      top: auto;
+      bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+      max-width: calc(100vw - 24px);
+      white-space: normal;
+    }
   }
 
   #joystick {
@@ -3486,7 +3594,7 @@
 
   body.joystick-right #mobileRollBtn {
     left: auto;
-    right: calc(150px + env(safe-area-inset-right, 0px));
+    right: calc(140px + env(safe-area-inset-right, 0px));
   }
 
   body.high-contrast #game,
@@ -3585,7 +3693,17 @@
     padding: 10px;
   }
 
+  body.is-mobile .menu-overlay {
+    align-items: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
   body.is-mobile .menu-content {
+    margin: auto;
     padding-top: calc(18px + env(safe-area-inset-top, 0px));
     padding-right: calc(14px + env(safe-area-inset-right, 0px));
     padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -3654,6 +3772,114 @@
 
   body.is-mobile .menu-foot {
     display: none;
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    body.is-mobile .menu-content {
+      padding-top: calc(6px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.is-mobile .menu-kicker {
+      margin-bottom: 3px;
+      font-size: 8px;
+    }
+
+    body.is-mobile .menu-title {
+      margin-bottom: 4px;
+      font-size: 23px;
+    }
+
+    body.is-mobile .menu-record {
+      margin-bottom: 3px;
+      font-size: 9px;
+    }
+
+    body.is-mobile .menu-currency {
+      margin-bottom: 3px;
+      font-size: 9px;
+    }
+
+    body.is-mobile .menu-sub {
+      display: none;
+    }
+
+    body.is-mobile .menu-actions {
+      gap: 5px;
+      width: min(430px, 100%);
+    }
+
+    body.is-mobile .menu-btn {
+      padding: 7px 12px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+    }
+
+    body.is-mobile .menu-btn.start-cta {
+      padding: 11px 14px;
+      font-size: 18px;
+    }
+
+    body.is-mobile .menu-btn-small {
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    body.is-mobile .menu-meta-row {
+      gap: 5px;
+    }
+
+    body.is-mobile #hud {
+      top: calc(22px + env(safe-area-inset-top, 0px));
+      transform: scale(0.62);
+    }
+
+    body.is-mobile #mobilePauseBtn,
+    body.is-mobile #mobileStatsBtn {
+      width: 46px;
+      height: 46px;
+      font-size: 9px;
+    }
+
+    body.is-mobile #mobileStatsBtn {
+      right: calc(64px + env(safe-area-inset-right, 0px));
+    }
+
+    body.is-mobile #joystick {
+      left: calc(18px + env(safe-area-inset-left, 0px));
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.is-mobile #mobileRollBtn {
+      left: auto;
+      right: calc(18px + env(safe-area-inset-right, 0px));
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      width: 52px;
+      height: 52px;
+      font-size: 8px;
+    }
+
+    body.joystick-right.is-mobile #mobileRollBtn {
+      right: calc(110px + env(safe-area-inset-right, 0px));
+    }
+
+    body.is-mobile #mobileFireBtn {
+      right: calc(122px + env(safe-area-inset-right, 0px));
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      width: 56px;
+      height: 56px;
+    }
+
+    body.is-mobile #mobileMerchantBtn {
+      right: calc(122px + env(safe-area-inset-right, 0px));
+      bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+      width: 56px;
+      height: 56px;
+    }
+
+    body.is-mobile #dungeonHud {
+      top: calc(62px + env(safe-area-inset-top, 0px));
+    }
   }
 
   body.is-mobile .talent-cards {
@@ -3912,7 +4138,8 @@
 <!-- PixiJS 渲染视图由脚本初始化后插入，仍使用 #game 作为画布 id -->
 
 <div id="orientationTip" aria-hidden="true">
-  提示：横屏游玩体验更佳，如未自动旋转请手动旋转手机
+  <span id="orientationTipText">提示：横屏游玩体验更佳，如未自动旋转请手动旋转手机</span>
+  <button id="btnMobileLandscape" type="button">尝试横屏全屏</button>
 </div>
 
 <button
@@ -4015,6 +4242,8 @@
   <em id="dungeonRoomText">战斗房</em>
 </div>
 
+<button id="dungeonNextBtn" type="button">房间已清理 · 选择下一关 [N]</button>
+
 <div class="overlay" id="dungeonRoomOverlay" aria-hidden="true">
   <section class="panel dungeon-room-panel" role="dialog" aria-modal="true" aria-labelledby="dungeonRoomTitle">
     <div class="panel-kicker">ROOM CLEARED // 选择下一关</div>
@@ -4058,6 +4287,11 @@
 >
   <b>⇧</b>
   <span id="mobileRollText">翻滚</span>
+</button>
+
+<button id="mobileMerchantBtn" type="button" aria-label="与商人交易">
+  <b>¤</b>
+  <span>交易</span>
 </button>
 
 <button
@@ -5193,6 +5427,7 @@
   const rollFill = document.getElementById("rollFill");
   const mobileRollBtn = document.getElementById("mobileRollBtn");
   const mobileFireBtn = document.getElementById("mobileFireBtn");
+  const mobileMerchantBtn = document.getElementById("mobileMerchantBtn");
   let manualFireHeld = false;
   const mobileRollText = document.getElementById("mobileRollText");
   const metaText = document.getElementById("metaText");
@@ -5285,6 +5520,8 @@
     : null;
   const goldCardBurst = document.getElementById("goldCardBurst");
   const orientationTip = document.getElementById("orientationTip");
+  const orientationTipText = document.getElementById("orientationTipText");
+  const btnMobileLandscape = document.getElementById("btnMobileLandscape");
   const mobilePauseBtn = document.getElementById("mobilePauseBtn");
   const mobileStatsBtn = document.getElementById("mobileStatsBtn");
   let mobilePauseEnabled = false;
@@ -5325,6 +5562,7 @@
   const dungeonRoomTitle = document.getElementById("dungeonRoomTitle");
   const dungeonRoomSub = document.getElementById("dungeonRoomSub");
   const dungeonRoomChoices = document.getElementById("dungeonRoomChoices");
+  const dungeonNextBtn = document.getElementById("dungeonNextBtn");
   const scrapText = document.getElementById("scrapText");
   const merchantPrompt = document.getElementById("merchantPrompt");
   const shopOverlay = document.getElementById("shopOverlay");
@@ -5665,6 +5903,20 @@
     }
 
     const detected = detectDevicePerformance();
+    if (IS_MOBILE) {
+      detected.config.renderScale = Math.min(
+        Number(detected.config.renderScale) || 0.85,
+        0.85
+      );
+      detected.config.maxParticles = Math.min(
+        Number(detected.config.maxParticles) || 160,
+        160
+      );
+      detected.config.maxCorpses = Math.min(
+        Number(detected.config.maxCorpses) || 90,
+        90
+      );
+    }
     applyGraphicsConfig(detected.config);
     window.__detectedDevicePerformance = detected;
   }
@@ -6623,6 +6875,7 @@
     waveCooldown: 0,
     clearTimer: 0,
     clearBonusGranted: false,
+    cleared: false,
     defeated: 0
   };
   let runScrap = 0;
@@ -7438,13 +7691,12 @@
 
   function updateJoystickMetrics() {
     const shortest = Math.min(W, H);
-    const scale = clamp(
-      Number(ControlSettings.joystickScale) || 1,
-      0.5,
-      1.5
-    );
+    const compactLandscape = IS_MOBILE && W > H && H < 500;
+    const scale =
+      clamp(Number(ControlSettings.joystickScale) || 1, 0.5, 1.5) *
+      (compactLandscape ? 0.82 : 1);
     JOYSTICK_SIZE = Math.round(
-      clamp(shortest * 0.26 * scale, 44, 198)
+      clamp(shortest * 0.26 * scale, 42, 198)
     );
     JOYSTICK_MAX_RADIUS = Math.max(
       24,
@@ -9829,6 +10081,8 @@
     shopStock = [];
     if (merchant) merchant.active = false;
     if (merchantPrompt) merchantPrompt.classList.remove("show");
+    if (mobileMerchantBtn) mobileMerchantBtn.classList.remove("show");
+    if (dungeonNextBtn) dungeonNextBtn.classList.remove("show");
     if (shopOverlay) {
       shopOverlay.classList.remove("show");
       shopOverlay.setAttribute("aria-hidden", "true");
@@ -19260,7 +19514,14 @@
       merchant.x + merchant.w / 2,
       merchant.y + merchant.h + Math.sin(elapsed * 2.2 + merchant.bob) * 1.5
     );
-    pixiMerchantView.root.alpha = isNearMerchant() ? 1 : 0.9;
+    pixiMerchantView.label.text = merchant.locked
+      ? "商人 · 清房中"
+      : "商人";
+    pixiMerchantView.root.alpha = merchant.locked
+      ? 0.55
+      : isNearMerchant()
+        ? 1
+        : 0.9;
   }
 
   function ensureCanvasFallback() {
@@ -19511,6 +19772,7 @@
     if (merchant && merchant.active && gameMode === "dungeon") {
       const mx = merchant.x;
       const my = merchant.y + Math.sin(elapsed * 2.2 + merchant.bob) * 1.5;
+      ctx.globalAlpha = merchant.locked ? 0.55 : 1;
       ctx.fillStyle = "rgba(0,0,0,0.4)";
       ctx.beginPath();
       ctx.ellipse(mx + 11, my + 30, 14, 5, 0, 0, TAU);
@@ -19525,7 +19787,12 @@
       ctx.fillStyle = "#ffd84d";
       ctx.font = "9px monospace";
       ctx.textAlign = "center";
-      ctx.fillText("商人 E", mx + 11, my - 4);
+      ctx.fillText(
+        merchant.locked ? "商人 清房中" : "商人 E",
+        mx + 11,
+        my - 4
+      );
+      ctx.globalAlpha = 1;
     }
 
     for (const z of poisonZones) {
@@ -20121,6 +20388,12 @@
     });
   }
 
+  if (mobileMerchantBtn) {
+    mobileMerchantBtn.addEventListener("click", () => {
+      openShop();
+    });
+  }
+
   if (shopClose) {
     shopClose.addEventListener("click", closeShop);
   }
@@ -20163,6 +20436,17 @@
         e.preventDefault();
         closeShop();
       }
+      return;
+    }
+
+    if (
+      state === "playing" &&
+      e.code === "KeyN" &&
+      dungeonRun.active &&
+      dungeonRun.cleared
+    ) {
+      e.preventDefault();
+      if (!e.repeat) openDungeonRoomChoice();
       return;
     }
 
@@ -20381,6 +20665,16 @@
     for (let i = 0; i < e.changedTouches.length; i++) {
       const touch = e.changedTouches[i];
       if (touch.clientX > leftLimit) continue;
+      const target = touch.target;
+      if (
+        target &&
+        typeof target.closest === "function" &&
+        target.closest(
+          "button, .overlay, #joystick, #mobileRollBtn, #mobileMerchantBtn, #dungeonNextBtn"
+        )
+      ) {
+        continue;
+      }
 
       e.preventDefault();
       joystickState.active = true;
@@ -21616,6 +21910,7 @@
     state = "menu";
     dungeonRun.active = false;
     updateDungeonHud();
+    if (dungeonNextBtn) dungeonNextBtn.classList.remove("show");
     if (dungeonRoomOverlay) {
       dungeonRoomOverlay.classList.remove("show");
       dungeonRoomOverlay.setAttribute("aria-hidden", "true");
@@ -21844,7 +22139,21 @@
 
   function updateMerchantPrompt() {
     if (!merchantPrompt) return;
-    merchantPrompt.classList.toggle("show", isNearMerchant());
+    const near = isNearMerchant();
+    merchantPrompt.classList.toggle("show", near);
+    if (near && merchant) {
+      merchantPrompt.textContent = merchant.locked
+        ? "清理房间后可交易"
+        : IS_MOBILE
+          ? "点击右侧「交易」"
+          : "E · 与流浪商人交易";
+    }
+    if (mobileMerchantBtn) {
+      mobileMerchantBtn.classList.toggle(
+        "show",
+        IS_MOBILE && near && merchant && !merchant.locked
+      );
+    }
   }
 
   function generateShopStock() {
@@ -21996,6 +22305,10 @@
 
   function openShop() {
     if (!isNearMerchant()) return;
+    if (merchant && merchant.locked) {
+      showCenterToast("清理房间后可交易");
+      return;
+    }
     state = "shop";
     keys.clear();
     setJoystickEnabled(false);
@@ -22004,6 +22317,7 @@
     if (shopStock.length === 0) generateShopStock();
     if (shopFeedback) shopFeedback.textContent = "";
     if (merchantPrompt) merchantPrompt.classList.remove("show");
+    if (mobileMerchantBtn) mobileMerchantBtn.classList.remove("show");
     renderShop();
     if (shopOverlay) {
       shopOverlay.classList.add("show");
@@ -22082,6 +22396,8 @@
   function startDungeonRoom(stage, type) {
     dungeonRun.active = true;
     dungeonRun.completed = false;
+    dungeonRun.cleared = false;
+    if (dungeonNextBtn) dungeonNextBtn.classList.remove("show");
     dungeonRun.stage = stage;
     dungeonRun.type = type;
     dungeonRun.pendingWaves =
@@ -22114,6 +22430,7 @@
       w: 22,
       h: 28,
       active: true,
+      locked: true,
       bob: rand(0, TAU)
     };
     unstickEntity(merchant);
@@ -22142,8 +22459,8 @@
   }
 
   function startDungeonGame() {
-    if (IS_MOBILE) return;
     ensureAudio();
+    requestGameFullscreen().catch(() => {});
     clearMenuNotice();
     menuOverlay.classList.remove("show");
     menuOverlay.setAttribute("aria-hidden", "true");
@@ -22197,11 +22514,6 @@
 
     dungeonRun.completed = true;
     dungeonRun.clearTimer = 0;
-    keys.clear();
-    if (merchantPrompt) merchantPrompt.classList.remove("show");
-    setJoystickEnabled(false);
-    setMobileStatsButtonEnabled(false);
-    setMobilePauseButtonEnabled(false);
     if (!dungeonRun.clearBonusGranted) {
       dungeonRun.clearBonusGranted = true;
       addScrap(
@@ -22219,11 +22531,38 @@
       dungeonRun.stage >= DUNGEON_TOTAL_STAGES ||
       dungeonRun.type === "boss"
     ) {
+      if (dungeonNextBtn) dungeonNextBtn.classList.remove("show");
       endGame({ reason: "victory" });
       return;
     }
 
+    dungeonRun.cleared = true;
+    if (merchant) merchant.locked = false;
+    if (dungeonNextBtn) {
+      dungeonNextBtn.textContent = IS_MOBILE
+        ? "房间已清理 · 选择下一关"
+        : "房间已清理 · 选择下一关 [N]";
+      dungeonNextBtn.classList.add("show");
+    }
+    updateMerchantPrompt();
+    showCenterToast("房间已清理：可先与商人交易");
+  }
+
+  function openDungeonRoomChoice() {
+    if (
+      !dungeonRun.active ||
+      !dungeonRun.cleared ||
+      state !== "playing"
+    ) {
+      return;
+    }
     state = "roomclear";
+    keys.clear();
+    if (dungeonNextBtn) dungeonNextBtn.classList.remove("show");
+    if (merchantPrompt) merchantPrompt.classList.remove("show");
+    setJoystickEnabled(false);
+    setMobileStatsButtonEnabled(false);
+    setMobilePauseButtonEnabled(false);
     renderDungeonRoomChoices();
     if (dungeonRoomOverlay) {
       dungeonRoomOverlay.classList.add("show");
@@ -22273,6 +22612,7 @@
 
   function updateDungeonRoom(dt) {
     if (!dungeonRun.active || state !== "playing") return;
+    if (dungeonRun.cleared) return;
     if (dungeonRun.type === "boss") {
       if (!bossActive && enemies.length === 0) {
         dungeonRun.clearTimer += dt;
@@ -22389,28 +22729,68 @@
     }
   }
 
-  function requestGameFullscreen() {
-    // 只尝试全屏，不再调用 screen.orientation.lock；
-    // 微信拦截全屏时直接忽略，绝不阻断进入游戏。
+  async function lockLandscapeOrientation() {
+    if (!IS_MOBILE || !screen.orientation) return false;
+    if (typeof screen.orientation.lock !== "function") return false;
+    try {
+      await screen.orientation.lock("landscape");
+      return true;
+    } catch (err) {
+      console.log("[orientation] lock failed", err);
+      return false;
+    }
+  }
+
+  function setOrientationHelp(message) {
+    if (orientationTipText) orientationTipText.textContent = message;
+  }
+
+  async function requestGameFullscreen() {
     const docEl = document.documentElement;
+    let entered = false;
     try {
       if (typeof docEl.requestFullscreen === "function") {
-        const result = docEl.requestFullscreen();
-        if (result && typeof result.catch === "function") {
-          result.catch((err) => console.log(err));
-        }
+        await docEl.requestFullscreen();
+        entered = true;
       } else if (typeof docEl.webkitRequestFullscreen === "function") {
         docEl.webkitRequestFullscreen();
+        entered = true;
       }
     } catch (err) {
-      console.log(err);
+      console.log("[fullscreen] blocked", err);
     }
+
+    if (!IS_MOBILE) return entered;
+    const locked = await lockLandscapeOrientation();
+    if (locked) {
+      setOrientationHelp("已进入横屏全屏");
+    } else if (!entered) {
+      setOrientationHelp("浏览器拦截了全屏：请关闭系统方向锁后横放手机");
+    } else if (
+      !screen.orientation ||
+      typeof screen.orientation.lock !== "function"
+    ) {
+      setOrientationHelp(
+        "当前浏览器不支持自动横屏：请关闭系统方向锁后横放手机"
+      );
+    } else {
+      setOrientationHelp(
+        "自动横屏失败：请关闭系统方向锁后横放手机"
+      );
+    }
+    return locked;
+  }
+
+  function attemptMobileLandscape() {
+    ensureAudio();
+    // 必须由点击手势直接触发全屏和方向锁定
+    requestGameFullscreen().catch(() => {});
   }
 
   function beginGameFromStartButton() {
     // 必须由用户点击手势触发，微信/移动浏览器才允许请求全屏
     ensureAudio();
-    requestGameFullscreen();
+    requestGameFullscreen().catch(() => {});
 
     // 全屏失败也没关系：立即进入游戏，横竖屏都使用同一套自适应布局
     startEndlessGame();
@@ -22418,11 +22798,25 @@
 
   btnEndless.addEventListener("click", beginGameFromStartButton);
 
+  if (btnMobileLandscape) {
+    btnMobileLandscape.addEventListener("click", attemptMobileLandscape);
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    if (!IS_MOBILE) return;
+    if (document.fullscreenElement) {
+      lockLandscapeOrientation().catch(() => {});
+    }
+  });
+
   if (btnDungeon) {
     btnDungeon.addEventListener("click", () => {
-      if (IS_MOBILE) return;
       startDungeonGame();
     });
+  }
+
+  if (dungeonNextBtn) {
+    dungeonNextBtn.addEventListener("click", openDungeonRoomChoice);
   }
 
   if (btnCoop) {
@@ -22818,6 +23212,17 @@
   }
 
   if (mobileRollBtn) {
+    // 触摸按下立即翻滚，避免第二根手指按住摇杆时浏览器不派发 click。
+    mobileRollBtn.addEventListener(
+      "touchstart",
+      (event) => {
+        if (!IS_MOBILE || state !== "playing") return;
+        event.preventDefault();
+        event.stopPropagation();
+        tryPlayerRoll();
+      },
+      { passive: false }
+    );
     mobileRollBtn.addEventListener("click", () => {
       if (!IS_MOBILE || state !== "playing") return;
       tryPlayerRoll();
@@ -23019,6 +23424,7 @@
             w: merchant.w,
             h: merchant.h,
             active: merchant.active,
+            locked: !!merchant.locked,
             scrap: runScrap
           }
         : null;
@@ -23035,7 +23441,8 @@
         type: dungeonRun.type,
         pendingWaves: dungeonRun.pendingWaves,
         pendingEnemies: dungeonRun.pendingEnemies,
-        completed: !!dungeonRun.completed
+        completed: !!dungeonRun.completed,
+        cleared: !!dungeonRun.cleared
       };
     },
     clearDungeonRoomForTest() {
